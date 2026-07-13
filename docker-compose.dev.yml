@@ -1,0 +1,58 @@
+name: riskengine-dev
+
+# Lightweight local stack (no Traefik/TLS): Postgres + backend + ingestor with
+# ports exposed on localhost. Run the frontend with `npm run dev` (Vite proxies
+# /api to http://localhost:8000).
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-riskengine}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-riskengine}
+      POSTGRES_DB: ${POSTGRES_DB:-riskengine}
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-riskengine}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-riskengine}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-riskengine}
+      POSTGRES_DB: ${POSTGRES_DB:-riskengine}
+      POSTGRES_HOST: postgres
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      BACKEND_CORS_ORIGINS: "*"
+      INGESTOR_URL: http://ingestor:8001
+      # Matches the Vite dev proxy (which forwards /api/* after stripping /api),
+      # so Swagger at http://localhost:5173/api/docs resolves /api/openapi.json.
+      API_ROOT_PATH: /api
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  ingestor:
+    build: ./ingestor
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-riskengine}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-riskengine}
+      POSTGRES_DB: ${POSTGRES_DB:-riskengine}
+      POSTGRES_HOST: postgres
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "8001:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata_dev:
