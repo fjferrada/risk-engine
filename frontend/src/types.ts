@@ -97,3 +97,30 @@ export interface AnalyzeResponse {
   equity_curve: TimePoint[];
   drawdown_curve: TimePoint[];
 }
+
+export type ChatRole = "user" | "assistant";
+
+export interface ChatMessage {
+  role: ChatRole;
+  content: string;
+}
+
+export interface PortfolioContext {
+  positions: Position[];
+  confidence_levels: number[];
+  horizon_days: number;
+  lookback_days: number | null;
+  benchmark: string | null;
+}
+
+export interface AgentChatRequest {
+  messages: ChatMessage[];
+  context: PortfolioContext;
+}
+
+export type AgentEvent =
+  | { type: "token"; text: string }
+  | { type: "tool_call"; name: string; arguments: string }
+  | { type: "tool_result"; name: string; ok: boolean; detail: string }
+  | { type: "error"; message: string }
+  | { type: "done" };

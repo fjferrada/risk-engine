@@ -33,6 +33,32 @@ class Settings(BaseSettings):
     trading_days_per_year: int = 252
     risk_free_rate: float = 0.0
 
+    # LLM agent ("AI Risk Analyst")
+    # Provider selects which OpenAI-compatible endpoint to talk to.
+    llm_provider: str = "ollama"  # "ollama" | "openai"
+    llm_model: str = "llama3.1"
+    llm_temperature: float = 0.2
+    # Ollama exposes an OpenAI-compatible API under /v1.
+    ollama_base_url: str = "http://localhost:11434/v1"
+    openai_api_key: str = ""
+    openai_base_url: str = "https://api.openai.com/v1"
+    # Upper bound on tool-call rounds per chat turn (guards against loops).
+    agent_max_tool_calls: int = 4
+
+    @property
+    def llm_base_url(self) -> str:
+        """Resolve the OpenAI-compatible base URL for the active provider."""
+        if self.llm_provider.lower() == "openai":
+            return self.openai_base_url
+        return self.ollama_base_url
+
+    @property
+    def llm_api_key(self) -> str:
+        """API key for the active provider (Ollama ignores it, but one is required)."""
+        if self.llm_provider.lower() == "openai":
+            return self.openai_api_key
+        return self.openai_api_key or "ollama"
+
     @field_validator("backend_cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, value: str | list[str]) -> list[str]:

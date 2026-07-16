@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from riskengine import __version__
-from riskengine.api.routers import assets, health, ingest, portfolio
+from riskengine.api.routers import agent, assets, health, ingest, portfolio
 from riskengine.config import get_settings
 from riskengine.db.session import get_sessionmaker
 from riskengine.logging import configure_logging, get_logger
@@ -63,6 +63,7 @@ def create_app() -> FastAPI:
     app.include_router(assets.router)
     app.include_router(portfolio.router)
     app.include_router(ingest.router)
+    app.include_router(agent.router)
 
     return app
 

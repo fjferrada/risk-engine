@@ -113,10 +113,44 @@ bar chart, and a correlation heatmap.
 
 ---
 
+## AI Risk Analyst (agent)
+
+A conversational agent that turns the risk engine into a tool it can call. The user asks a
+question in natural language ("what is driving my risk?", "what if I move $5k from BTC to
+TLT?"); the LLM decides to call `analyze_portfolio` (reusing the current portfolio as
+defaults, or overriding fields for what-if scenarios), receives the analysis JSON and
+replies with a narrative plus actionable takeaways. The answer is streamed token by token.
+
+```mermaid
+flowchart LR
+    UI["Chat panel"] -->|"POST /api/agent/chat (SSE)"| Router["agent router"]
+    Router --> Loop["agent loop"]
+    Loop -->|"tool: analyze_portfolio"| Svc["portfolio service"]
+    Loop -->|"chat + tools"| LLM["LLMProvider"]
+    Loop -->|"SSE: token / tool_call / done"| UI
+```
+
+The LLM layer is provider-agnostic ([`backend/src/riskengine/agent/provider.py`](backend/src/riskengine/agent/provider.py)):
+a single OpenAI-compatible client serves both **Ollama** (default, local) and **OpenAI**.
+
+- **Ollama (default, no API key):** install [Ollama](https://ollama.com), then
+  `ollama pull llama3.1` and make sure `ollama serve` is running. Leave
+  `LLM_PROVIDER=ollama`. The backend reaches it at `OLLAMA_BASE_URL` (from Docker,
+  `http://host.docker.internal:11434/v1`; running natively, `http://localhost:11434/v1`).
+- **OpenAI:** set `LLM_PROVIDER=openai`, `LLM_MODEL=gpt-4o-mini` and `OPENAI_API_KEY`.
+
+All agent settings live in [`.env.example`](.env.example) (`LLM_PROVIDER`, `LLM_MODEL`,
+`LLM_TEMPERATURE`, `OLLAMA_BASE_URL`, `OPENAI_API_KEY`, `AGENT_MAX_TOOL_CALLS`). Use a
+model that supports tool/function calling.
+
+---
+
 ## Tech stack
 
 - **Backend:** Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.0 (async) + asyncpg, Alembic,
   NumPy / pandas / SciPy, structlog. Managed with `uv`.
+- **AI agent:** OpenAI-compatible tool-calling over an LLM provider abstraction
+  (Ollama or OpenAI), streamed to the browser via SSE.
 - **Ingestor:** FastAPI, `yfinance`, `tenacity` (retries), APScheduler (daily refresh).
 - **Frontend:** React 18, Vite, TypeScript, Recharts.
 - **Infra:** PostgreSQL 16, Traefik v3 (TLS via Let's Encrypt), Docker Compose.
@@ -197,6 +231,7 @@ Base path behind the proxy: `/api`. Interactive docs at `/api/docs` (Swagger) an
 | ------ | ------------------------- | ------------------------------------------------------- |
 | GET    | `/api/assets`             | List assets available to build a portfolio.             |
 | POST   | `/api/portfolio/analyze`  | Compute VaR, CVaR, metrics and attribution.             |
+| POST   | `/api/agent/chat`         | AI Risk Analyst chat (tool-calling, streamed via SSE).  |
 | POST   | `/api/ingest`             | Trigger on-demand price ingestion for tickers.          |
 | GET    | `/api/health`             | Liveness probe.                                         |
 | GET    | `/api/health/db`          | Readiness probe (checks the database).                  |
@@ -227,6 +262,7 @@ curl -X POST http://localhost:8000/portfolio/analyze \
 ├── backend/            FastAPI service + risk engine + Alembic migrations + tests
 │   └── src/riskengine/
 │       ├── domain/risk/   pure risk analytics (VaR, metrics, attribution, engine)
+│       ├── agent/         AI Risk Analyst (LLM provider, tools, agent loop)
 │       ├── api/           routers + dependencies
 │       ├── services/      orchestration (portfolio analysis, ingestor client)
 │       ├── repositories/  data access

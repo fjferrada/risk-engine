@@ -12,6 +12,7 @@ import {
 } from "./components/Charts";
 import { CorrelationHeatmap } from "./components/CorrelationHeatmap";
 import { PositionsTable } from "./components/PositionsTable";
+import { AgentChat } from "./components/AgentChat";
 import { usd } from "./format";
 
 const DEFAULT_POSITIONS: Position[] = [
@@ -90,6 +91,15 @@ export function App() {
             setBenchmark={setBenchmark}
             onAnalyze={onAnalyze}
             loading={loading}
+          />
+          <AgentChat
+            context={{
+              positions,
+              confidence_levels: confidenceLevels,
+              horizon_days: horizonDays,
+              lookback_days: lookbackYears * 365,
+              benchmark: benchmark || null,
+            }}
           />
         </aside>
 

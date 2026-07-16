@@ -34,6 +34,18 @@ services:
       # Matches the Vite dev proxy (which forwards /api/* after stripping /api),
       # so Swagger at http://localhost:5173/api/docs resolves /api/openapi.json.
       API_ROOT_PATH: /api
+      # --- AI Risk Analyst (LLM agent) ---
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      LLM_MODEL: ${LLM_MODEL:-llama3.1}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.2}
+      # Reach an Ollama running on the host machine from inside the container.
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      AGENT_MAX_TOOL_CALLS: ${AGENT_MAX_TOOL_CALLS:-4}
+    extra_hosts:
+      # Lets the container resolve host.docker.internal on Linux.
+      - "host.docker.internal:host-gateway"
     ports:
       - "8000:8000"
     depends_on:
